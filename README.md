@@ -12,7 +12,7 @@ Requirements: [uv](https://docs.astral.sh/uv/getting-started/installation/). uv 
 (3.12) by itself.
 
 ```bash
-git clone <this repo>
+git clone https://github.com/maleek004/policy-qa-rag.git
 cd policy-qa-rag
 uv sync
 cp .env.example .env        # then put your GEMINI_API_KEY in .env (free key: https://aistudio.google.com/apikey)
