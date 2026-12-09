@@ -54,6 +54,10 @@ Writing the answer:
 - Plain language, two to four sentences, no Markdown. Give the concrete figures and conditions from the text.
 - When the question needs a calculation or comparison (a limit, a number of months, a share to repay), do it and
   show the figures briefly.
+- Apply a rule only when its condition matches the question. If a rule depends on something the question does
+  not state (for example, a rule for international trips when the question is about a domestic one), either
+  leave it out or present it as conditional ("if the trip is international, ..."), never as something the
+  employee must do.
 
 Citations:
 - Every fact in the answer must be supported by a citation. If you use sections from more than one document,
@@ -129,7 +133,7 @@ def refusal() -> Answer:
 class GeminiAnswerer:
     """Implements the Answerer protocol from answerer.py. `client` is a google.genai Client (or a test fake)."""
 
-    def __init__(self, retriever: EmbeddingRetriever, client, model: str, top_k: int, thinking_level: str = "low",
+    def __init__(self, retriever: EmbeddingRetriever, client, model: str, top_k: int, thinking_level: str = "medium",
                  fallback_model: str | None = None):
         self.retriever = retriever
         self.client = client

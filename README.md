@@ -4,8 +4,7 @@ Answers employee questions using only the policy documents in `policies/`. Every
 and section it came from, and questions the documents don't cover are refused instead of guessed.
 The API follows [`API_CONTRACT.md`](API_CONTRACT.md).
 
-> Status: work in progress. The service answers with Gemini and verified citations; the evaluation on the 15 test
-> questions and `results.csv` are being added.
+Results on the 15 test questions: **12 correct answers, 3 correct refusals, 0 failures** (details at the end).
 
 ## Setup
 
@@ -52,8 +51,9 @@ uv run python -m policy_qa.eval_retrieval          # retrieval recall@k on 26 la
 | Fallback when the answer model is overloaded | `gemini-3.1-flash-lite` | `GEMINI_FALLBACK_MODEL` |
 | Retrieval embeddings | `gemini-embedding-001`, 768 dimensions | fixed; vectors shipped in `data/embeddings.json` |
 
-The answer model runs with temperature 0 and a low thinking level (`GEMINI_THINKING_LEVEL`). Low thinking keeps
-answers at a few seconds and still leaves room for the arithmetic two test questions need.
+The answer model runs with temperature 0 and a medium thinking level (`GEMINI_THINKING_LEVEL`). Medium was chosen
+by measurement in the evaluation (below): it follows conditional rules more reliably, at about 10 s per answer
+instead of 3 s.
 
 ## Design choices
 
@@ -141,3 +141,75 @@ never a `200` that would look like a correct refusal:
   fallback model. During development, the free tier returned `503 high demand` on roughly a third of calls, and
   this brought the slowest of 15 questions from 49 s down to 25 s;
 - the whole answer has a 50 s limit (`ANSWER_TIMEOUT_SECONDS`), inside the contract's 60 s.
+
+## Evaluation
+
+```bash
+uv run python -m policy_qa                 # terminal 1: start the service
+uv run python -m policy_qa.run_eval        # terminal 2: ask the 15 questions over HTTP, write results.csv
+```
+
+`run_eval` sends each question in `test_questions.csv` to `POST /ask`, exactly as a grader would. It then labels
+each response with a written rubric, `eval/expected_answers.csv`, which I drew from the policy text **before**
+running:
+- **Refusal questions:** they must be refused.
+- **Answerable questions:** the answer must state the key facts (for example, "21 days" for international travel
+  requests), cite every section it needs, and every quote must pass the graders' check against its file.
+- **Labels:** the rubric gives `correct`, `partially_correct`, `incorrect`, `wrong_refusal` or `missed_refusal`,
+  and writes a note for anything that isn't correct.
+
+The rubric is only a first pass, so I also read every answer myself. That reading found the one real problem, which
+the rubric couldn't see.
+
+### The failure that drove an improvement
+In the first run, question 7 ("I lost my work laptop. What should I do?") was answered "…you must report the theft
+to the police". The policy requires a police report **only for theft**, so the model applied a rule whose condition
+the question never stated. I judged that `partially_correct`. The rubric had passed it, because every required fact
+was present.
+
+1. **Prompt rule.** I added a rule: apply a policy rule only when its condition matches the question, and otherwise
+   present it as conditional. The rule's example is deliberately not taken from the test questions (it uses
+   international vs domestic trips), so it has to generalise. Results:
+   - question 7 improved in 2 of 3 runs;
+   - questions outside the test set behaved correctly: a *stolen* laptop still gets the police step, and a
+     *domestic* trip gets only the domestic allowance;
+   - one run still said "you are required to report the theft to the police".
+2. **Thinking level.** At medium thinking, the model wrote "If the device was stolen, you must also report it to the
+   police" in 5 of 5 tries, against borderline wording at low thinking. The cost is about 3 s → 10 s per answer,
+   well inside the 60 s limit, so medium became the default.
+
+### Stability across runs
+The model's output varies slightly between runs, even at temperature 0, so one clean run proves little. Before
+the final run, the 15 questions were run 5 times while the fixes went in:
+
+| Run | Setup | Rubric result | My review |
+|---|---|---|---|
+| 1 | low thinking, before the fix | 12 correct, 3 refusals | q7 partially correct |
+| 2–4 | low thinking, conditional-rule prompt | 12 correct, 3 refusals (each run) | q7 borderline in 1 of 3 |
+| 5 | medium thinking | 11 correct, 1 partial, 3 refusals | all correct: the partial was a rubric false negative ("up to 5 unused annual leave days" missed the phrase "5 unused days"), and the rubric was fixed |
+| final | medium thinking (`results.csv`) | 12 correct, 3 refusals | all correct |
+
+Across all runs:
+- retrieval found the needed sections every time;
+- every quote passed the graders' check;
+- the three out-of-scope questions were always refused;
+- the slowest single request was 34 s (on the free tier, during `503 high demand` retries).
+
+### Known limitations
+- Text above a policy's first numbered section (title, version, owner) can't be cited, so a question like "Who
+  owns the travel policy?" is refused.
+- Refusal depends on the model's judgement; there's no score threshold (see "How refusal works").
+- The rubric checks facts and citations, not whether a rule was applied to the right situation. Question 7 showed
+  that a human review is still needed.
+- Answers depend on Gemini's availability. On the free tier, overloads are common: they're retried, and if they
+  persist the service returns a 500.
+
+## Results summary
+
+From `results.csv` (final run, all 15 test questions):
+
+| Outcome | Count |
+|---|---|
+| Correct answers | **12** |
+| Correct refusals | **3** |
+| Failures (partially correct, incorrect, wrong refusal, missed refusal) | **0** |

@@ -15,9 +15,10 @@ DEFAULT_ANSWER_TIMEOUT_SECONDS = 50.0
 DEFAULT_TOP_K = 10
 # Gemini model that writes the answers. Chosen by measurement on the 15 test questions (see README).
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-# How much the model "thinks" before answering: minimal | low | medium | high. Low keeps latency down while
-# leaving room for the arithmetic some questions need (q11, q12).
-DEFAULT_THINKING_LEVEL = "low"
+# How much the model "thinks" before answering: minimal | low | medium | high. Medium, measured 2026-12-09: on
+# "I lost my work laptop" it wrote the theft-only police rule as conditional ("If the device was stolen, ...") in
+# 5 of 5 tries; low stated it as a duty in 1 of 4 eval runs. Cost: about 3 s -> 10 s per answer.
+DEFAULT_THINKING_LEVEL = "medium"
 # Same low-cost tier, separate model: used for the last attempt when the main one is overloaded.
 DEFAULT_FALLBACK_MODEL = "gemini-3.1-flash-lite"
 # Time limit for one HTTP call to Gemini. 3 attempts x 15 s + 3 s of backoff stays under the 50 s answer timeout.

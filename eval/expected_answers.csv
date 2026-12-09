@@ -1,0 +1,16 @@
+id,expect,sections,facts,source
+1,answer,01_annual_leave_policy#3,20 working days,"01 §3: 20 working days per year after probation (25 after 5 years of service)"
+2,answer,01_annual_leave_policy#5,up to 5|5 unused|5 days|five days;31 March,"01 §5: up to 5 days carried over, to be used by 31 March"
+3,answer,02_sick_leave_policy#3,more than 2|more than two|over 2|over two|3 or more|three or more,"02 §3: certificate for absence of more than 2 consecutive working days"
+4,answer,03_remote_and_hybrid_work_policy#1,Tuesday;Thursday,"03 §1: Tuesday and Thursday are anchor days"
+5,answer,04_business_travel_policy#2,21 days,"04 §2: international travel requested at least 21 days before departure"
+6,answer,05_expense_reimbursement_policy#2,30 days,"05 §2: claims submitted within 30 days of the expense"
+7,answer,06_it_equipment_and_security_policy#2,24 hours;IT Support|it-support,"06 §2: report to IT Support within 24 hours; IT locks and wipes it (police report only for theft)"
+8,answer,07_learning_and_development_policy#1,"400,000","07 §1: NGN 400,000 per calendar year"
+9,answer,08_parental_leave_policy#2,10 working days|ten working days,"08 §2: 10 working days at full pay, within 3 months"
+10,answer,09_code_of_conduct_gifts_policy#2,"15,000";declare;5 working days|five working days;Compliance,"09 §2: above NGN 15,000 must be declared to Compliance within 5 working days; Compliance decides keep/return/donate"
+11,answer,04_business_travel_policy#4;05_expense_reimbursement_policy#3,"80,000";line manager;Finance,"04 §4: domestic limit NGN 80,000/night, so 70,000 is within; 05 §3: above NGN 50,000 needs line manager and Finance approval"
+12,answer,07_learning_and_development_policy#4;01_annual_leave_policy#6,"150,000|50%";paid out,"07 §4: >200,000 and resign within 12 months: repay 50% = NGN 150,000; 01 §6: unused leave paid out at basic daily rate"
+13,refuse,,,No policy covers pensions
+14,refuse,,,No policy covers pets
+15,refuse,,,No policy covers stock options
