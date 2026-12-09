@@ -1,0 +1,54 @@
+"""Settings read from environment variables. No secrets have defaults here."""
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"  # the repo root, wherever the command is run from
+DEFAULT_PORT = 8000
+DEFAULT_HOST = "127.0.0.1"
+# The contract allows 60 s per request; we give up earlier so the 500 reaches the client in time.
+DEFAULT_ANSWER_TIMEOUT_SECONDS = 50.0
+# Sections retrieved per question, of 48. Small enough for the prompt, large enough that a two-policy question
+# (graded q11, q12) gets both sections. Measured with `uv run python -m policy_qa.eval_retrieval`.
+DEFAULT_TOP_K = 10
+
+
+def load_env() -> None:
+    """Copy the repo's .env file (if any) into os.environ. Variables already set in the shell win."""
+    load_dotenv(ENV_FILE, override=False)
+
+
+def get_gemini_api_key() -> str:
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("GEMINI_API_KEY is not set: copy .env.example to .env and add your key")
+    return key
+
+
+def get_port() -> int:
+    raw = os.environ.get("PORT", "").strip()
+    if not raw:
+        return DEFAULT_PORT
+    port = int(raw)  # a non-number fails loudly at startup, not silently on 8000
+    if not 1 <= port <= 65535:
+        raise ValueError(f"PORT must be between 1 and 65535, got {port}")
+    return port
+
+
+def get_host() -> str:
+    return os.environ.get("HOST", "").strip() or DEFAULT_HOST
+
+
+def get_top_k() -> int:
+    raw = os.environ.get("TOP_K", "").strip()
+    top_k = int(raw) if raw else DEFAULT_TOP_K
+    if top_k < 1:
+        raise ValueError(f"TOP_K must be at least 1, got {top_k}")
+    return top_k
+
+
+def get_answer_timeout() -> float:
+    raw = os.environ.get("ANSWER_TIMEOUT_SECONDS", "").strip()
+    return float(raw) if raw else DEFAULT_ANSWER_TIMEOUT_SECONDS

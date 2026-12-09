@@ -1,0 +1,30 @@
+set,id,question,expected,why
+test,1,How many days of annual leave do I get after my probation ends?,01_annual_leave_policy#3,20 working days after probation
+test,2,"How many unused leave days can I carry over into next year, and when do I have to use them?",01_annual_leave_policy#5,5 days; used by 31 March
+test,3,When do I need a medical certificate for sick leave?,02_sick_leave_policy#3,more than 2 consecutive working days
+test,4,Which days am I expected to be in the office?,03_remote_and_hybrid_work_policy#1,Tuesday and Thursday anchor days
+test,5,How far in advance do I need to request an international trip?,04_business_travel_policy#2,21 days before departure
+test,6,What is the deadline for submitting an expense claim?,05_expense_reimbursement_policy#2,within 30 days of the expense
+test,7,I lost my work laptop. What should I do?,06_it_equipment_and_security_policy#2,report to IT within 24 hours
+test,8,What is my yearly budget for training and courses?,07_learning_and_development_policy#1,NGN 400000 per year
+test,9,How much paternity leave do I get?,08_parental_leave_policy#2,10 working days at full pay
+test,10,"A supplier sent me a gift worth NGN 25,000. Can I keep it?",09_code_of_conduct_gifts_policy#2,above 15000: declare to Compliance who decides
+test,11,"I stayed in a hotel costing NGN 70,000 per night on a domestic work trip. Is that within the limit, and who needs to approve my claim?",04_business_travel_policy#4;05_expense_reimbursement_policy#3,limit 80000 (travel); 70000 > 50000 so line manager and Finance (expenses)
+test,12,"The company paid NGN 300,000 for my certification. If I resign 8 months after finishing it, what do I owe, and what happens to my unused annual leave?",07_learning_and_development_policy#4;01_annual_leave_policy#6,repay 50% = 150000 (L&D); unused leave paid out (annual leave)
+test,13,What percentage of my salary does the company contribute to my pension?,,not in the documents: refuse
+test,14,Can I bring my dog to the office?,,not in the documents: refuse
+test,15,What is the vesting schedule for employee stock options?,,not in the documents: refuse
+extra,e1,Is alcohol covered when I take a client to dinner?,05_expense_reimbursement_policy#5,alcohol not reimbursable
+extra,e2,I'm a manager on a 7-hour flight. Can I fly business class?,04_business_travel_policy#3,business class only for Director and above
+extra,e3,How long do I have to use time off in lieu?,10_working_hours_and_overtime_policy#3,TOIL within 2 months
+extra,e4,What time must I be online each working day?,10_working_hours_and_overtime_policy#2,core hours 10:00-16:00
+extra,e5,How big is the internet allowance for hybrid staff?,03_remote_and_hybrid_work_policy#3,NGN 25000 per month
+extra,e6,How quickly must I report a stolen phone?,06_it_equipment_and_security_policy#2,within 24 hours
+extra,e7,When will my claim be paid if I submit it on the 25th?,05_expense_reimbursement_policy#4,on or after 20th: next month's payroll
+extra,e8,How many days off do I get to sit exams?,07_learning_and_development_policy#3,3 paid study days
+extra,e9,Who should I tell if I'm off sick?,02_sick_leave_policy#2,line manager before 10:00
+extra,e10,Can I work from abroad for a week?,03_remote_and_hybrid_work_policy#2,needs People & Culture approval
+extra,e11,How long is maternity leave?,08_parental_leave_policy#1,16 weeks full pay
+extra,e12,Can I accept a gift card from a vendor?,09_code_of_conduct_gifts_policy#2,never
+extra,e13,Do I get paid for sick days I didn't use?,02_sick_leave_policy#1,cannot be paid out
+extra,e14,What's the minimum password length?,06_it_equipment_and_security_policy#3,12 characters

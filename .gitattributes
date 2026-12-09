@@ -1,0 +1,2 @@
+# Keep LF line endings in every clone, so policy text, quotes and embedding cache keys are identical everywhere.
+* text=auto eol=lf
