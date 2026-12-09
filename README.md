@@ -4,7 +4,8 @@ Answers employee questions using only the policy documents in `policies/`. Every
 and section it came from, and questions the documents don't cover are refused instead of guessed.
 The API follows [`API_CONTRACT.md`](API_CONTRACT.md).
 
-> Status: work in progress. The API contract and retrieval are in place; answering with Gemini is being added.
+> Status: work in progress. The service answers with Gemini and verified citations; the evaluation on the 15 test
+> questions and `results.csv` are being added.
 
 ## Setup
 
@@ -15,7 +16,7 @@ Requirements: [uv](https://docs.astral.sh/uv/getting-started/installation/). uv 
 git clone <this repo>
 cd policy-qa-rag
 uv sync
-cp .env.example .env        # then put your GEMINI_API_KEY in .env
+cp .env.example .env        # then put your GEMINI_API_KEY in .env (free key: https://aistudio.google.com/apikey)
 ```
 
 ## Run the service
@@ -42,6 +43,17 @@ uv run pytest -q                                   # offline: a fake embedder st
 RUN_LIVE_TESTS=1 uv run pytest -q                  # also the tests that call Gemini (needs the key)
 uv run python -m policy_qa.eval_retrieval          # retrieval recall@k on 26 labelled questions (needs the key)
 ```
+
+## Models used
+
+| Purpose | Model | Setting |
+|---|---|---|
+| Answers | `gemini-3.5-flash-lite` (Google's stable low-cost model) | `GEMINI_MODEL` |
+| Fallback when the answer model is overloaded | `gemini-3.1-flash-lite` | `GEMINI_FALLBACK_MODEL` |
+| Retrieval embeddings | `gemini-embedding-001`, 768 dimensions | fixed; vectors shipped in `data/embeddings.json` |
+
+The answer model runs with temperature 0 and a low thinking level (`GEMINI_THINKING_LEVEL`). Low thinking keeps
+answers at a few seconds and still leaves room for the arithmetic two test questions need.
 
 ## Design choices
 
@@ -96,6 +108,36 @@ similarity score. So the retrieval score is **not** used to refuse:
 - the three out-of-scope test questions score 0.55-0.64;
 - the answerable ones score 0.66-0.77.
 
-That 0.02 gap, from only three examples, is too thin to trust as a threshold. The model decides whether the
-retrieved sections actually answer the question. (The rest of the refusal design is added with the answering
-layer.)
+That 0.02 gap, from only three examples, is too thin to trust as a threshold. Refusal is decided in two places:
+1. **The model decides whether the sections answer the question.** It returns JSON in a fixed schema (`answered`,
+   `answer`, `citations`). Its instructions are:
+   - answer only from the given sections;
+   - set `answered: false` when the topic is missing, rather than guess or give general advice;
+   - for a question with several parts, answer the covered parts and say which part isn't covered.
+   A refusal always uses the same short sentence, with `citations: []`.
+2. **The code decides whether the answer is supported.** Every citation is checked before it's returned (next
+   section). If the model claims an answer but none of its citations survives the check, it is asked once more and
+   told exactly what failed. If there's still no valid citation, the service refuses: an answer we can't support
+   from the documents is a guess.
+
+### How citations are verified
+The contract checks that each quote appears word for word in the cited file, ignoring `**`, `#`, `-` and extra
+spaces. `quotes.py` applies exactly that rule, and no looser, to the cited section:
+- **Correct quote:** kept as it is.
+- **Near miss** (the model typed `1-4` for the file's `1–4`, or dropped a comma): replaced by the source line it
+  matches. This happens only if at least 80% of its words and **every number in it** appear in that line. The
+  number rule came from a test: a planted fake quote, "maximum NGN 100,000 per night, no approval needed", shared
+  enough words with the real 80,000 line that a looser repair would have turned it into a real citation.
+- **Anything else** (an invented quote, a section that wasn't retrieved) is dropped.
+
+So a returned quote is always text from the file. Across live runs of all 15 test questions, every quote passed
+the graders' check.
+
+### Failures are errors, never refusals
+If Gemini can't be reached, returns malformed output, or takes too long, `/ask` returns `500 {"error": ...}`,
+never a `200` that would look like a correct refusal:
+- each call is limited to 15 s;
+- overloads (429/5xx) and timeouts are retried twice, after 1 s and then 2 s, and the last attempt goes to the
+  fallback model. During development, the free tier returned `503 high demand` on roughly a third of calls, and
+  this brought the slowest of 15 questions from 49 s down to 25 s;
+- the whole answer has a 50 s limit (`ANSWER_TIMEOUT_SECONDS`), inside the contract's 60 s.

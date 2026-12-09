@@ -2,6 +2,8 @@
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -9,7 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from policy_qa.answerer import Answerer, ProviderError, StubAnswerer
+from policy_qa.answerer import Answerer, ProviderError
 from policy_qa.config import get_answer_timeout
 from policy_qa.schemas import AskRequest, AskResponse, ErrorResponse
 
@@ -32,8 +34,21 @@ def describe_validation_error(exc: RequestValidationError) -> str:
 
 
 def create_app(answerer: Answerer | None = None, answer_timeout: float | None = None) -> FastAPI:
-    app = FastAPI(title="Policy Q&A Assistant", version="0.1.0")
-    app.state.answerer = answerer or StubAnswerer()
+    """With no answerer given, the real Gemini answerer is built when the server starts (tests pass their own)."""
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Runs once at startup, before the first request. Building here rather than at import means importing
+        # this module never needs a key, and a missing key stops the server at once with a clear message.
+        if app.state.answerer is None:
+            from policy_qa.gemini_answerer import build_gemini_answerer
+
+            app.state.answerer = build_gemini_answerer()
+            logger.info("Gemini answerer ready")
+        yield
+
+    app = FastAPI(title="Policy Q&A Assistant", version="0.1.0", lifespan=lifespan)
+    app.state.answerer = answerer
     app.state.answer_timeout = answer_timeout if answer_timeout is not None else get_answer_timeout()
 
     # FastAPI's default is 422 {"detail": [...]}; the contract wants {"error": "..."}.

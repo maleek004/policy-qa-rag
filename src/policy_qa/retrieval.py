@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from policy_qa.answerer import ProviderError
+from policy_qa.answerer import ProviderError, call_with_retries
 from policy_qa.corpus import Section
 
 # gemini-embedding-001 is Google's text embedding model. It accepts task_type, which tells the model whether a
@@ -43,7 +43,7 @@ class Embedder(Protocol):
 
 
 class GeminiEmbedder:
-    """Calls the Gemini embeddings API. Any failure becomes ProviderError, which the API maps to a 500."""
+    """Calls the Gemini embeddings API. Overloads are retried; any other failure becomes ProviderError (a 500)."""
 
     def __init__(self, api_key: str, model: str = EMBEDDING_MODEL, dimensions: int = EMBEDDING_DIMENSIONS,
                  client=None):
@@ -65,10 +65,10 @@ class GeminiEmbedder:
         vectors: list[list[float]] = []
         for start in range(0, len(texts), BATCH_SIZE):
             batch = list(texts[start:start + BATCH_SIZE])
-            try:
-                result = self.client.models.embed_content(model=self.model, contents=batch, config=config)
-            except Exception as exc:  # network, bad key, quota: all the same to the caller
-                raise ProviderError(f"Gemini embedding call failed: {type(exc).__name__}") from exc
+            result = call_with_retries(
+                lambda attempt: self.client.models.embed_content(model=self.model, contents=batch, config=config),
+                "Gemini embedding call",
+            )
             embeddings = result.embeddings or []
             if len(embeddings) != len(batch):
                 raise ProviderError(f"Gemini returned {len(embeddings)} embeddings for {len(batch)} texts")

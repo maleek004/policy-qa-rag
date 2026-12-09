@@ -13,6 +13,15 @@ DEFAULT_ANSWER_TIMEOUT_SECONDS = 50.0
 # Sections retrieved per question, of 48. Small enough for the prompt, large enough that a two-policy question
 # (graded q11, q12) gets both sections. Measured with `uv run python -m policy_qa.eval_retrieval`.
 DEFAULT_TOP_K = 10
+# Gemini model that writes the answers. Chosen by measurement on the 15 test questions (see README).
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+# How much the model "thinks" before answering: minimal | low | medium | high. Low keeps latency down while
+# leaving room for the arithmetic some questions need (q11, q12).
+DEFAULT_THINKING_LEVEL = "low"
+# Same low-cost tier, separate model: used for the last attempt when the main one is overloaded.
+DEFAULT_FALLBACK_MODEL = "gemini-3.1-flash-lite"
+# Time limit for one HTTP call to Gemini. 3 attempts x 15 s + 3 s of backoff stays under the 50 s answer timeout.
+GEMINI_CALL_TIMEOUT_MS = 15_000
 
 
 def load_env() -> None:
@@ -52,3 +61,15 @@ def get_top_k() -> int:
 def get_answer_timeout() -> float:
     raw = os.environ.get("ANSWER_TIMEOUT_SECONDS", "").strip()
     return float(raw) if raw else DEFAULT_ANSWER_TIMEOUT_SECONDS
+
+
+def get_gemini_model() -> str:
+    return os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
+
+
+def get_thinking_level() -> str:
+    return os.environ.get("GEMINI_THINKING_LEVEL", "").strip() or DEFAULT_THINKING_LEVEL
+
+
+def get_fallback_model() -> str:
+    return os.environ.get("GEMINI_FALLBACK_MODEL", "").strip() or DEFAULT_FALLBACK_MODEL
